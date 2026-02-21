@@ -1,17 +1,20 @@
 name: Prettier
 
-on: [push]
+on:
+  - push
 
 jobs:
   run-prettier:
     runs-on: ubuntu-latest
+
     strategy:
       matrix:
         php: [8.3]
-        laravel: [11.*]
+        laravel: ['11.*', '13.*']
         dependency-version: [prefer-stable]
         include:
           - laravel: 11.*
+          - laravel: 13.*
 
     steps:
       - name: Checkout code
