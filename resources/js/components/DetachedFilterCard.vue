@@ -54,17 +54,13 @@
 </template>
 
 <script>
-import { RouteParameters } from '../mixins';
-import InteractsWithQueryString from 'laravel-nova-mixins/InteractsWithQueryString';
-import PerPageable from 'laravel-nova-mixins/PerPageable';
-import Filterable from 'laravel-nova-mixins/Filterable';
 import ActionButton from './ActionButton';
 import { LockIcon, ResetIcon, CollapseIcon } from './icons';
 
 export default {
-  mixins: [Filterable, InteractsWithQueryString, PerPageable, RouteParameters],
   components: { ActionButton, LockIcon, ResetIcon, CollapseIcon },
-  props: ['card', 'resourceName', 'viaResource', 'viaRelationship'],
+  inject: ['filterChanged', 'clearSelectedFilters'],
+  props: ['card', 'resourceName', 'lens'],
 
   data: () => ({
     perPageStyle: null,
@@ -137,6 +133,11 @@ export default {
     },
 
     loadPersistedFilters() {
+      if (new URLSearchParams(window.location.search).has(`${this.resourceName}_filter`)) return;
+
+      const encodedFilters = () => this.$store.getters[`${this.resourceName}/currentEncodedFilters`];
+      const initialEncodedFilters = encodedFilters();
+
       this.persistedFilters[this.resourceName].forEach(filterItem => {
         this.$store.commit(`${this.resourceName}/updateFilterState`, {
           filterClass: filterItem.filterClass,
@@ -144,7 +145,9 @@ export default {
         });
       });
 
-      this.syncFilters();
+      // Not filterChanged(): that pushes the filters into the URL, so Back would land on the
+      // unfiltered entry, which applies them and pushes again.
+      if (encodedFilters() !== initialEncodedFilters) Nova.$emit('filter-changed', [encodedFilters()]);
     },
 
     handleFilterChanged(filter) {
@@ -188,7 +191,7 @@ export default {
 
     clearAllFilters() {
       this.initializePersistedFilters();
-      this.clearSelectedFilters();
+      this.clearSelectedFilters(this.lens || null);
     },
 
     /**
